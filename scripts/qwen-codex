@@ -1,0 +1,3 @@
+#!/bin/bash
+# Independent launcher for Codex CLI using Local Qwen4 (preserves ChatGPT/Codex cloud config)
+exec "${LOCAL_AI_BIN:-$HOME/.local/bin/local-ai}" codex "$@"

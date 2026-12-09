@@ -1,0 +1,325 @@
+#!/bin/bash
+set -euo pipefail
+
+AI_HOME="${AI_HOME:-$HOME/AI}"
+SPLASH_BIN="$AI_HOME/runtime/splash/bin/splash"
+
+detect_python() {
+  local cand
+  for cand in \
+    "$AI_HOME/runtime/splash/python/bin/python3" \
+    "$(command -v python3 2>/dev/null || true)" \
+    "/opt/homebrew/bin/python3" \
+    "/usr/local/bin/python3" \
+    "/usr/bin/python3"; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  echo "/usr/bin/python3"
+}
+
+detect_dsh() {
+  local cand
+  for cand in \
+    "$(command -v dsh 2>/dev/null || true)" \
+    "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  echo ""
+}
+
+detect_codex() {
+  local cand
+  for cand in \
+    "$(command -v codex 2>/dev/null || true)" \
+    "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"; do
+    if [[ -n "$cand" && -x "$cand" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  echo ""
+}
+
+detect_claude() {
+  local cand
+  cand="$(command -v claude 2>/dev/null || true)"
+  if [[ -n "$cand" && -x "$cand" ]]; then
+    echo "$cand"
+    return 0
+  fi
+  for cand in "$HOME/.local/bin/claude" "/opt/homebrew/bin/claude" "/usr/local/bin/claude" "$HOME"/.nvm/versions/node/*/bin/claude; do
+    if [[ -x "$cand" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  echo ""
+}
+
+PYTHON_BIN="$(detect_python)"
+DSH_BIN="$(detect_dsh)"
+CODEX_BIN="$(detect_codex)"
+CLAUDE_BIN="$(detect_claude)"
+
+PLIST_LABEL="com.localai.qwen4"
+PLIST_PATH="$HOME/Library/LaunchAgents/${PLIST_LABEL}.plist"
+GUI_DOMAIN="gui/$(id -u)"
+BASE_URL="${LOCAL_AI_BASE_URL:-http://127.0.0.1:8000}"
+MODEL_ID="${LOCAL_AI_MODEL_ID:-qwen4-35b-a3b-local}"
+STDOUT_LOG="$AI_HOME/logs/qwen4.stdout.log"
+STDERR_LOG="$AI_HOME/logs/qwen4.stderr.log"
+
+usage() {
+  cat <<'EOF'
+Usage: local-ai <command> [args...]
+
+Service Management:
+  start                Start Local Qwen4 LaunchAgent and wait until ready
+  stop                 Stop Local Qwen4 LaunchAgent cleanly
+  restart              Restart Local Qwen4 service
+  status               Show service, API, GPU/memory, and Swap status
+  logs [-f] [-n N]     View service stdout/stderr logs
+  doctor               Run full environment, model, service, and security diagnostics
+  benchmark [args...]  Run repeatable performance benchmark suite
+
+Agent Launchers (non-intrusive, cloud configs untouched):
+  dsh [profile] [...]  Launch DeepSeek Harness with Local Qwen4 overlay (default: web)
+  claude [args...]     Launch Claude Code against Local Qwen4 (Anthropic Messages API)
+  codex [args...]      Launch Codex CLI against Local Qwen4 (Responses API profile)
+EOF
+}
+
+is_loaded() {
+  launchctl print "${GUI_DOMAIN}/${PLIST_LABEL}" >/dev/null 2>&1
+}
+
+wait_ready() {
+  local max_wait="${1:-240}"
+  local elapsed=0
+  echo "[local-ai] Waiting for ${BASE_URL}/health (up to ${max_wait}s)..."
+  while (( elapsed < max_wait )); do
+    if curl -sf --noproxy '*' --max-time 2 "${BASE_URL}/health" >/dev/null 2>&1; then
+      echo "[local-ai] Service is READY (${elapsed}s)."
+      return 0
+    fi
+    sleep 2
+    elapsed=$((elapsed + 2))
+  done
+  echo "[local-ai] Timed out waiting for ${BASE_URL}/health after ${max_wait}s. Check 'local-ai logs'." >&2
+  return 1
+}
+
+cmd_start() {
+  if [[ ! -f "$PLIST_PATH" ]]; then
+    echo "[local-ai] ERROR: LaunchAgent plist not installed at $PLIST_PATH. Run scripts/install.sh first." >&2
+    exit 1
+  fi
+  plutil -lint "$PLIST_PATH" >/dev/null
+  if is_loaded; then
+    echo "[local-ai] LaunchAgent already loaded; kickstarting ${PLIST_LABEL}..."
+    launchctl kickstart -k "${GUI_DOMAIN}/${PLIST_LABEL}"
+  else
+    echo "[local-ai] Bootstrapping ${PLIST_LABEL}..."
+    launchctl bootstrap "${GUI_DOMAIN}" "$PLIST_PATH"
+  fi
+  wait_ready 240
+}
+
+cmd_stop() {
+  if is_loaded; then
+    echo "[local-ai] Stopping ${PLIST_LABEL}..."
+    launchctl bootout "${GUI_DOMAIN}/${PLIST_LABEL}" 2>/dev/null || true
+    sleep 2
+  else
+    echo "[local-ai] LaunchAgent ${PLIST_LABEL} is not loaded."
+  fi
+  if lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "[local-ai] WARNING: Port 8000 is still held by another process:" >&2
+    lsof -nP -iTCP:8000 -sTCP:LISTEN >&2 || true
+  else
+    echo "[local-ai] Port 8000 is free."
+  fi
+}
+
+cmd_restart() {
+  cmd_stop
+  sleep 1
+  cmd_start
+}
+
+cmd_status() {
+  echo "=== LaunchAgent (${PLIST_LABEL}) ==="
+  if is_loaded; then
+    launchctl print "${GUI_DOMAIN}/${PLIST_LABEL}" 2>/dev/null | grep -E "state =|pid =|last exit code =" | sed 's/^[[:space:]]*/  /' || true
+  else
+    echo "  Not loaded"
+  fi
+
+  echo "=== Port 8000 ==="
+  lsof -nP -iTCP:8000 -sTCP:LISTEN 2>/dev/null | sed 's/^/  /' || echo "  Not listening"
+
+  echo "=== HTTP Health & Models ==="
+  if curl -sf --noproxy '*' --max-time 3 "${BASE_URL}/health" >/dev/null 2>&1; then
+    echo "  /health: OK"
+    curl -sf --noproxy '*' --max-time 3 "${BASE_URL}/v1/models" | "$PYTHON_BIN" -c '
+import json, sys
+d = json.load(sys.stdin)
+print("  /v1/models:", [m.get("id") for m in d.get("data", [])])
+'
+    curl -sf --noproxy '*' --max-time 3 "${BASE_URL}/status" | "$PYTHON_BIN" -c '
+import json, sys
+s = json.load(sys.stdin)
+for k in ("maximum_context_tokens", "memory_pressure", "thermal_state", "vision"):
+    if k in s:
+        print(f"  status.{k}: {s[k]}")
+ma = s.get("memory_actual") or {}
+if ma.get("allocated_bytes"):
+    print(f"  status.metal_allocated_gb: {ma[\"allocated_bytes\"]/1024**3:.3f}")
+' 2>/dev/null || true
+  else
+    echo "  /health: UNREACHABLE"
+  fi
+
+  echo "=== System Memory & Swap ==="
+  echo "  $(sysctl -n vm.swapusage)"
+  memory_pressure | grep "System-wide memory free percentage:" | sed 's/^/  /' || true
+}
+
+cmd_logs() {
+  local follow=0
+  local lines=60
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -f|--follow) follow=1; shift ;;
+      -n|--lines) lines="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  mkdir -p "$AI_HOME/logs"
+  touch "$STDOUT_LOG" "$STDERR_LOG"
+  if (( follow == 1 )); then
+    tail -n "$lines" -f "$STDOUT_LOG" "$STDERR_LOG"
+  else
+    echo "=== stdout ($STDOUT_LOG) ==="
+    tail -n "$lines" "$STDOUT_LOG"
+    echo "=== stderr ($STDERR_LOG) ==="
+    tail -n "$lines" "$STDERR_LOG"
+  fi
+}
+
+cmd_doctor() {
+  local fails=0
+  check() {
+    local label="$1"; shift
+    if "$@" >/dev/null 2>&1; then
+      printf "[PASS] %s\n" "$label"
+    else
+      printf "[FAIL] %s\n" "$label"
+      fails=$((fails + 1))
+    fi
+  }
+  warn_check() {
+    local label="$1"; shift
+    if "$@" >/dev/null 2>&1; then
+      printf "[PASS] %s\n" "$label"
+    else
+      printf "[WARN] %s (optional client not installed)\n" "$label"
+    fi
+  }
+
+  echo "=== Local AI Doctor ==="
+  check "Splash launcher executable ($SPLASH_BIN)" test -x "$SPLASH_BIN"
+  check "Splash Metal device-check" "$AI_HOME/runtime/splash/engine/splash" device-check
+  check "Main model GGUF present" test -f "$AI_HOME/models/qwen4/dealignai-q4-k-m/Qwen4-35B-A3B-Q4_K_M.gguf"
+  check "Vision mmproj BF16 present" test -f "$AI_HOME/models/qwen4/vision/mmproj-Qwen4-35B-A3B-BF16.gguf"
+  check "DFlash2 draft present" test -f "$AI_HOME/models/qwen4/draft/RadixArk-Qwen4-35B-A3B-Dflash2/model.safetensors"
+  check "LaunchAgent plist valid" plutil -lint "$PLIST_PATH"
+  check "HTTP /health reachable on 127.0.0.1:8000" curl -sf --noproxy '*' --max-time 3 "${BASE_URL}/health"
+  check "Service bound strictly to loopback (no 0.0.0.0:*:8000)" bash -c '! lsof -nP -iTCP:8000 -sTCP:LISTEN | grep -q "\*:8000"'
+  warn_check "DSH CLI available" test -n "$DSH_BIN"
+  warn_check "DSH local overlay config present" test -f "$AI_HOME/configs/dsh-local-qwen4.patch.yml"
+  warn_check "Claude Code CLI available" test -n "$CLAUDE_BIN"
+  warn_check "Codex CLI available" test -n "$CODEX_BIN"
+  warn_check "Codex local_qwen4 profile present" test -f "$HOME/.codex/local_qwen4.config.toml"
+
+  echo "=== Disk & Memory ==="
+  df -h / | tail -n 1
+  sysctl -n vm.swapusage
+  memory_pressure | grep "System-wide memory free percentage:" || true
+  if (( fails > 0 )); then
+    echo "Doctor finished with $fails required failure(s)." >&2
+    exit 1
+  fi
+  echo "Doctor passed all required checks."
+}
+
+cmd_benchmark() {
+  exec "$PYTHON_BIN" "$AI_HOME/scripts/benchmark_suite.py" --base-url "$BASE_URL" --model "$MODEL_ID" "$@"
+}
+
+cmd_dsh() {
+  if [[ -z "$DSH_BIN" || ! -x "$DSH_BIN" ]]; then
+    echo "[local-ai] ERROR: DeepSeek Harness CLI not found. Install DeepSeek Harness first." >&2
+    exit 1
+  fi
+  local profile="web"
+  if [[ $# -gt 0 && "$1" != -* ]]; then
+    profile="$1"
+    shift
+  fi
+  export LOCAL_QWEN4_API_KEY="local"
+  export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}"
+  export no_proxy="$NO_PROXY"
+  exec "$DSH_BIN" --profile "$profile" --patch "$AI_HOME/configs/dsh-local-qwen4.patch.yml" "$@"
+}
+
+cmd_claude() {
+  if [[ -z "$CLAUDE_BIN" || ! -x "$CLAUDE_BIN" ]]; then
+    echo "[local-ai] ERROR: Claude Code CLI not found. Install via: npm install -g @anthropic-ai/claude-code@stable" >&2
+    exit 1
+  fi
+  export PATH="$(dirname "$CLAUDE_BIN"):$PATH"
+  export SPLASH_API_KEY="local"
+  exec "$SPLASH_BIN" claude "$@"
+}
+
+cmd_codex() {
+  if [[ -z "$CODEX_BIN" || ! -x "$CODEX_BIN" ]]; then
+    echo "[local-ai] ERROR: Codex CLI not found. Install Codex CLI or ChatGPT Desktop first." >&2
+    exit 1
+  fi
+  export SPLASH_API_KEY="local"
+  export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}"
+  export no_proxy="$NO_PROXY"
+  exec "$CODEX_BIN" --profile local_qwen4 "$@"
+}
+
+main() {
+  local cmd="${1:-}"
+  if [[ -z "$cmd" || "$cmd" == "-h" || "$cmd" == "--help" ]]; then
+    usage
+    exit 0
+  fi
+  shift
+  case "$cmd" in
+    start) cmd_start "$@" ;;
+    stop) cmd_stop "$@" ;;
+    restart) cmd_restart "$@" ;;
+    status) cmd_status "$@" ;;
+    logs) cmd_logs "$@" ;;
+    doctor) cmd_doctor "$@" ;;
+    benchmark) cmd_benchmark "$@" ;;
+    dsh) cmd_dsh "$@" ;;
+    claude) cmd_claude "$@" ;;
+    codex) cmd_codex "$@" ;;
+    *) echo "[local-ai] Unknown command: $cmd" >&2; usage; exit 2 ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,126 @@
+{
+  "timestamp": "2026-12-08T18:16:47Z",
+  "model": "qwen4-35b-a3b-local",
+  "passed": 13,
+  "total": 13,
+  "accuracy_pct": 100.0,
+  "cases": [
+    {
+      "domain": "math_logic",
+      "passed": true,
+      "elapsed_s": 3.431,
+      "prompt_tokens": 92,
+      "completion_tokens": 734,
+      "note": "Expected ~10:40:43 (10:40/10:41)",
+      "preview": "## Setting Up\n\n**Head start for Train A:** From 08:15 to 09:00 is 45 minutes = 0.75 h.\n\nDistance covered by A before Train B starts:\n$$90 \\times 0.75 = 67.5 \\text{ km}$$\n\n**Gap remaining at 09:00:**\n$$420 - 67.5 = 352.5 \\text{ km}$$\n\n## Clo"
+    },
+    {
+      "domain": "chinese_comprehension",
+      "passed": true,
+      "elapsed_s": 0.992,
+      "prompt_tokens": 137,
+      "completion_tokens": 180,
+      "note": "Expected 80万 & 2400元",
+      "preview": "# 计算结果\n\n## 1. 验收通过后甲方应先付金额\n\n$$100\\text{万元} \\times 80\\% = \\boxed{80\\text{万元}}$$\n\n## 2. 逾期10日的违约金\n\n$$\\text{未付金额} = 80\\text{万元} = 800{,}000\\text{元}$$\n\n$$\\text{违约金} = 800{,}000 \\times 0.0003 \\times 10\\text{日} = \\boxed{2{,}400\\text{元}}$$\n\n---\n\n*"
+    },
+    {
+      "domain": "english_comprehension",
+      "passed": true,
+      "elapsed_s": 0.691,
+      "prompt_tokens": 98,
+      "completion_tokens": 81,
+      "note": "Checked 3B + KV + speculative acceptance",
+      "preview": "• **Why MoE reduces per-token weight reads:** Only a subset of experts (3B parameters) is activated per token out of the total 35B, so each token requires reading far fewer weights from memory compared to dense decoding, which must read all"
+    },
+    {
+      "domain": "python_codegen_exec",
+      "passed": true,
+      "elapsed_s": 0.583,
+      "prompt_tokens": 95,
+      "completion_tokens": 132,
+      "note": "exit=0 ",
+      "preview": "```python\ndef merge_intervals_with_weight(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: (x[0], x[1]))\n    merged = []\n    for start, end, weight in sorted_intervals:\n        if me"
+    },
+    {
+      "domain": "java_backend",
+      "passed": true,
+      "elapsed_s": 2.936,
+      "prompt_tokens": 85,
+      "completion_tokens": 447,
+      "note": "Checked Spring @Service, ConcurrentHashMap, TTL, Instant",
+      "preview": "```java\npackage com.example.service;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.concurrent.ConcurrentHashMap;\n\nimport org.springframework.stereotype.Service;\n\n@Service\npublic class IdempotencyService {\n\n    priva"
+    },
+    {
+      "domain": "swiftui_codegen",
+      "passed": true,
+      "elapsed_s": 3.708,
+      "prompt_tokens": 78,
+      "completion_tokens": 640,
+      "note": "Checked SwiftUI + @Observable + ProgressView + Button",
+      "preview": "```swift\nimport SwiftUI\n\n@Observable\nfinal class ModelStatusStore {\n    var modelName: String = \"llama-3-8b-q4\"\n    var decodeSpeedTokPerSec: Double = 0.0\n    var memoryUsageBytes: Int64 = 0\n    var memoryLimitBytes: Int64 = 8_589_934_592 /"
+    },
+    {
+      "domain": "sql_exec_sqlite",
+      "passed": true,
+      "elapsed_s": 0.294,
+      "prompt_tokens": 106,
+      "completion_tokens": 49,
+      "note": "rows=[(103, 180.0, 1), (101, 125.0, 2)]",
+      "preview": "```sql\nSELECT customer_id, SUM(amount) AS total_amount, COUNT(*) AS order_count\nFROM orders\nWHERE status = 'PAID'\nGROUP BY customer_id\nORDER BY total_amount DESC\nLIMIT 2;\n```"
+    },
+    {
+      "domain": "json_structured",
+      "passed": true,
+      "elapsed_s": 0.296,
+      "prompt_tokens": 58,
+      "completion_tokens": 49,
+      "note": "parsed={'service': 'qwen4-local', 'port': 8000, 'host': '127.0.0.1', 'speculative': True}",
+      "preview": "{\n  \"service\": \"qwen4-local\",\n  \"port\": 8000,\n  \"host\": \"127.0.0.1\",\n  \"speculative\": true\n}"
+    },
+    {
+      "domain": "tech_doc_analysis",
+      "passed": true,
+      "elapsed_s": 3.625,
+      "prompt_tokens": 85,
+      "completion_tokens": 384,
+      "note": "Identified lock expiry race & DB fencing/optimistic lock mitigation",
+      "preview": "# 变更风险分析：Redis 分布式锁过期时间缩短 + 移除看门狗\n\n---\n\n## 🔴 最大线上风险：锁提前过期导致并发数据不一致\n\n### 风险全景图\n\n```\n时间线：\n───────────────────────────────────────────────────────────►\n│  线程A获取锁(TTL=3s)  │  业务执行中...  │  线程B获取锁(锁已过期)  │\n│                       │               "
+    },
+    {
+      "domain": "product_req_analysis",
+      "passed": true,
+      "elapsed_s": 4.611,
+      "prompt_tokens": 75,
+      "completion_tokens": 434,
+      "note": "Checked PRD structure & NFR coverage",
+      "preview": "# 开发者个人本地 AI 基础设施工作台 — PRD 摘要\n\n## 核心用户痛点\n\n开发者在本地尝试大模型相关开发时，面临环境搭建碎片化、模型部署与推理调试工具链断裂、GPU 资源利用率不透明三大核心问题。具体表现为：从零配置推理环境耗时数天、多框架（PyTorch/vLLM/Ollama）切换成本高、本地显存与算力分配缺乏可视化管控，导致开发迭代周期被基础设施管理而非业务逻辑所拖慢。\n\n## MVP 功能范围\n\n1. **一键式本地模型服务编排** — 支持通过声明式配置文"
+    },
+    {
+      "domain": "vision_ui_diagram",
+      "passed": true,
+      "elapsed_s": 0.964,
+      "prompt_tokens": 284,
+      "completion_tokens": 127,
+      "note": "Checked orders.v2, 12 partitions, 6 replicas, 94% CPU",
+      "preview": "Based on the provided system architecture diagram, here are the requested details:\n\n1. **Queue Broker topic name and partition count**:  \n   - **Topic**: `orders.v2`  \n   - **Partitions**: `12`\n\n2. **Worker Pool replica count**:  \n   - **Re"
+    },
+    {
+      "domain": "tool_calling_multiturn",
+      "passed": true,
+      "elapsed_s": 0.579,
+      "prompt_tokens": 191,
+      "completion_tokens": 64,
+      "note": "called lookup_port_service({\"port\":8000})",
+      "preview": "The service running on port **8000** is **Splash Qwen4-35B-A3B**, and its status is **healthy**."
+    },
+    {
+      "domain": "long_context_extraction",
+      "passed": true,
+      "elapsed_s": 11.166,
+      "prompt_tokens": 25274,
+      "completion_tokens": 12,
+      "note": "prompt_tokens=25274 expected ZETA-8842-QWEN4",
+      "preview": "ZETA-8842-QWEN4"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.localai.qwen4</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{AI_HOME}}/scripts/start-qwen4-server.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>{{AI_HOME}}</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>{{HOME}}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key>
+    <string>{{HOME}}</string>
+    <key>AI_HOME</key>
+    <string>{{AI_HOME}}</string>
+    <key>NO_PROXY</key>
+    <string>127.0.0.1,localhost,::1</string>
+  </dict>
+
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+
+  <key>ThrottleInterval</key>
+  <integer>20</integer>
+
+  <key>ExitTimeOut</key>
+  <integer>20</integer>
+
+  <key>StandardOutPath</key>
+  <string>{{AI_HOME}}/logs/qwen4.stdout.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>{{AI_HOME}}/logs/qwen4.stderr.log</string>
+</dict>
+</plist>

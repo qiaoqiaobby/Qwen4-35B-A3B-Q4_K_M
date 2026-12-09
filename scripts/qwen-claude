@@ -1,0 +1,3 @@
+#!/bin/bash
+# Independent launcher for Claude Code using Local Qwen4 (preserves Anthropic cloud config)
+exec "${LOCAL_AI_BIN:-$HOME/.local/bin/local-ai}" claude "$@"

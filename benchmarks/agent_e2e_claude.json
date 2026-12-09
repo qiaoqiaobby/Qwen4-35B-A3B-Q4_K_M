@@ -1,0 +1,13 @@
+{
+  "agent": "claude",
+  "repo_dir": "/Users/qiao/AI/benchmarks/agent-sandbox-claude",
+  "elapsed_s": 44.01,
+  "agent_exit_code": 0,
+  "unit_tests_passed": true,
+  "unit_test_output": "test_basic_no_discount (test_calculator.TestInvoiceCalculator.test_basic_no_discount) ... ok\ntest_combined_percent_and_flat_discount_with_tax (test_calculator.TestInvoiceCalculator.test_combined_percent_and_flat_discount_with_tax) ... ok\ntest_discount_applies_at_exact_min_subtotal_threshold (test_calculator.TestInvoiceCalculator.test_discount_applies_at_exact_min_subtotal_threshold) ... ok\ntest_discount_exceeding_subtotal_clamps_to_zero (test_calculator.TestInvoiceCalculator.test_discount_exceeding_subtotal_clamps_to_zero) ... ok\ntest_min_subtotal_not_met (test_calculator.TestInvoiceCalculator.test_min_subtotal_not_met) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK",
+  "fix_report_exists": true,
+  "git_status": "M src/billing/calculator.py\n M tests/test_calculator.py\n?? FIX_REPORT.md\n?? src/__pycache__/\n?? src/billing/__pycache__/\n?? tests/__pycache__/",
+  "git_diff_stat": "src/billing/calculator.py | 16 +++++++---------\n tests/test_calculator.py  | 13 +++++++++++++\n 2 files changed, 20 insertions(+), 9 deletions(-)",
+  "agent_stdout_tail": "Starting claude: qwen4-35b-a3b-local · 131,072 context tokens\nClaude hosted WebSearch is unavailable. WebFetch, local tools and MCP are unchanged.\nAll steps complete. Final summary:\n\n**Bugs fixed in `src/billing/calculator.py`:**\n1. **Combined discount** — replaced the `if percent_off > 0 / else` branch with unconditional stacking: `discount_amount = _money(pct_disc) + _money(discount.flat_off)` (percent first, then flat, per spec).\n2. **Negative clamp** — `discounted_subtotal = _money(max(subtotal - discount_amount, Decimal(\"0.00\")))` so it never drops below 0.00.\n3. **Tax base** — tax now computed on `discounted_subtotal` instead of the raw subtotal.\n\n**Test added:** `test_discount_applies_at_exact_min_subtotal_threshold` — verifies the boundary case where subtotal exactly equals `min_subtotal` (50.00) and the combined discount (10% + $5.00 flat) applies correctly: discount 10.00, discounted_subtotal 40.00, tax 4.00, total 44.00.\n\n**Verification:** `python3 -m unittest discover -s tests -v` — all 5 tests pass (`OK`), up from 2 failures before the fix. Report written to `FIX_REPORT.md`; diff stat: 2 files changed, 20 insertions(+), 9 deletions(-).\n",
+  "agent_stderr_tail": "[claude-code:unrecognized_model] {\"model\":\"qwen4-35b-a3b-local\",\"query_source\":\"sdk\"}\n"
+}

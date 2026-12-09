@@ -1,0 +1,19 @@
+# Codex CLI independent profile overlay for Local Qwen4 (Splash Responses API)
+# Installed at: ~/.codex/local_qwen4.config.toml
+# Usage:
+#   SPLASH_API_KEY=local codex --profile local_qwen4
+# Does NOT modify ~/.codex/config.toml or cloud ChatGPT / Codex settings.
+
+model = "qwen4-35b-a3b-local"
+model_provider = "local_qwen4"
+model_reasoning_effort = "none"
+model_context_window = 512000
+model_auto_compact_token_limit = 460800
+web_search = "disabled"
+
+[model_providers.local_qwen4]
+name = "Local Qwen4 (Splash Metal)"
+base_url = "http://127.0.0.1:8000/v1"
+wire_api = "responses"
+env_key = "SPLASH_API_KEY"
+requires_openai_auth = false

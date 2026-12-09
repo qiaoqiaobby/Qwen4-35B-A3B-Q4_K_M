@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Node / Build caches
+node_modules/
+dist/
+
+# Model weights, partial downloads, runtime caches & logs (stored in ~/AI/)
+*.gguf
+*.safetensors
+*.part
+*.part.json
+*.log
+*.bak
+.env
+.env.local
